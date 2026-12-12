@@ -23,6 +23,12 @@ about 47k tokens (measured), so `gpt-6-luna` (150k TPM) fits about three a
 minute; `tests/descriptionSpec.test.ts` fails above 60k. `gpt-4o` (10k TPM)
 answers 429, so rolling back to `gpt-4o` also needs this split reverted.
 
+## Diagram maintenance
+
+Update the [solution flow](README.md#solution-flow) in the same PR when a depicted
+trigger, decision, handoff, store or outcome changes. Check its source links and
+preview the diagram. An internal refactor that changes neither needs no redraw.
+
 ## Overview
 
 AI-powered tool for planning electrical socket placement in Baltic properties, using gpt-6-luna vision for floor plan analysis and country-specific electrical standards (Latvia, Lithuania, Estonia).

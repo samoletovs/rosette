@@ -3,6 +3,23 @@
 rosette is an experimental electrical-socket planner for Baltic residential
 properties.
 
+## Solution flow
+
+Room detection produces a draft. The user's confirmed placements determine
+what appears on the plan; the export is a planning aid, not installation approval.
+
+```mermaid
+flowchart TD
+    Upload["Upload a floor-plan image"] --> Detect["Detect rooms and openings"]
+    Detect --> Review["Review rooms and confirm socket positions"]
+    Review --> Calc["Calculate the layout and circuits for the selected country"]
+    Calc --> Draw["Draw the preliminary plan"]
+    Draw --> Export["Review or export for a qualified professional"]
+```
+
+Follow the [review and calculation steps](src/App.tsx), [diagram generator](src/planGenerator.ts)
+and [PDF export](src/pdfExport.ts).
+
 ## Research question
 
 rosette tests the NauroLabs question **"Where's the AI-human boundary?"** It
