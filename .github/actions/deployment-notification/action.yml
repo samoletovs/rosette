@@ -1,0 +1,50 @@
+name: Report Rosette production delivery
+description: Report original guard and upload evidence without a workspace checkout.
+inputs:
+  bot-token:
+    required: false
+    description: Ops bot token
+  chat-id:
+    required: false
+    description: Ops chat
+  job-status:
+    required: true
+    description: Job status before notification
+  source:
+    required: true
+    description: Validated production source
+  guard-outcome:
+    required: false
+    description: Original source guard outcome
+  source-state:
+    required: false
+    description: Original source guard classification
+  checked-source:
+    required: false
+    description: Source recorded by the original guard
+  current-source:
+    required: false
+    description: Default source recorded by the original guard
+  upload-outcome:
+    required: false
+    description: SWA upload outcome
+  dry-run:
+    required: false
+    default: 'false'
+    description: Render without sending for validation
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        NAURO_BOT_TOKEN: ${{ inputs.bot-token }}
+        NAURO_CHAT_ID: ${{ inputs.chat-id }}
+        ALERT_JOB_STATUS: ${{ inputs.job-status }}
+        ALERT_SOURCE: ${{ inputs.source }}
+        ALERT_GUARD_OUTCOME: ${{ inputs.guard-outcome }}
+        ALERT_SOURCE_STATE: ${{ inputs.source-state }}
+        ALERT_CHECKED_SOURCE: ${{ inputs.checked-source }}
+        ALERT_CURRENT_SOURCE: ${{ inputs.current-source }}
+        ALERT_UPLOAD_OUTCOME: ${{ inputs.upload-outcome }}
+        ALERT_DRY_RUN: ${{ inputs.dry-run }}
+      run: python3 "$GITHUB_ACTION_PATH/notify.py"
