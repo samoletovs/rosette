@@ -123,4 +123,20 @@ the same mock even when `api/node_modules` is present.
   SWA client's `close --event`; reserved GitHub event variables are not overridden.
 - `scripts/merged-pr-delivery.py` and `tests/test_merged_pr_delivery.py` are shared
   governance copies; keep their policy and regression tests synchronized.
-- Telegram notification on success/failure
+- Production Telegram alerts read the original guard's structured comparison,
+  not a later branch read. Obsolete-source refusals still fail the run and block
+  upload. Their warning says that newer delivery is **not verified** and asks
+  the owner to check or recover it. Missing successor evidence never becomes a
+  success claim. The warning is immediate; it does not hold the production
+  queue while waiting for the next run.
+- The notification action uses an immutable same-repository reference so Actions
+  downloads it before checkout. Keep its workflow pin synchronized with its code;
+  `tests/test_deployment_notification.py` verifies this. The action sends once,
+  reports successful uploads separately from follow-up failures, and makes
+  missing secrets or rejected Telegram sends fail visibly. Notification failure
+  does not prevent landing-page synchronization after a successful upload.
+- `.github/actions/deployment-notification/ops_message.py` is an unchanged shared
+  sender from `samoletovs/nauroLabs-github` commit
+  `9673abaf661a66b20a8174dbf6882c66fcf62992`
+  (SHA-256 `68966d029c9a3bbbe3cfd0c8fce7c2c1973498ad1c34583191689e948b56ce57`).
+  Keep this copy synchronized, not locally forked.

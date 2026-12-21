@@ -1,4 +1,10 @@
-"""Resolve bot-merge delivery using trusted GitHub metadata, never PR artifacts."""
+"""Resolve bot-merge delivery using trusted GitHub metadata, never PR artifacts.
+
+The current-source guard still exits 1 on refusal or metadata errors. In Actions,
+it emits checked_source, current_source and source_state (current or obsolete)
+only after the original comparison has valid metadata. Missing outputs are not
+evidence of an obsolete source. These outputs do not prove a successor deployed.
+"""
 from __future__ import annotations
 
 import argparse
@@ -173,7 +179,13 @@ def main() -> int:
         elif args.mode == "current":
             require(SHA.fullmatch(args.source or ""), "Missing checked source")
             branch = repository(repo)["default_branch"]
-            require(current_source(repo, branch) == args.source,
+            current = current_source(repo, branch)
+            if os.environ.get("GITHUB_OUTPUT"):
+                output({
+                    "checked_source": args.source, "current_source": current,
+                    "source_state": "current" if current == args.source else "obsolete",
+                })
+            require(current == args.source,
                     "Default branch advanced during validation; refusing an obsolete deployment")
         else:
             require(args.pr and args.pr > 0 and SHA.fullmatch(args.merge or ""), "Missing merge identity")

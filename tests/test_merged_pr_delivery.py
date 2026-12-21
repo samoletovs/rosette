@@ -207,6 +207,46 @@ class TestMergedPRDelivery(unittest.TestCase):
             self.assertEqual(delivery.main(), 0)
         self.assertEqual(self.calls, ["", "branches/main"])
 
+    def test_obsolete_output_is_original_refusal_evidence_not_deployment_success(self) -> None:
+        with patch.dict(os.environ, {"GITHUB_REPOSITORY": REPO, "GITHUB_OUTPUT": "synthetic"}), \
+                patch("sys.argv", ["merged-pr-delivery.py", "current", "--source", MERGE]), \
+                patch.object(delivery, "api", side_effect=self.api), \
+                patch.object(delivery, "output") as output, \
+                self.assertLogs(delivery.LOG, level="ERROR"):
+            self.assertEqual(delivery.main(), 1)
+        output.assert_called_once_with({
+            "checked_source": MERGE, "current_source": CURRENT, "source_state": "obsolete",
+        })
+        self.assertEqual(self.calls, ["", "branches/main"])
+
+    def test_current_source_output_does_not_change_guard_success(self) -> None:
+        with patch.dict(os.environ, {"GITHUB_REPOSITORY": REPO, "GITHUB_OUTPUT": "synthetic"}), \
+                patch("sys.argv", ["merged-pr-delivery.py", "current", "--source", CURRENT]), \
+                patch.object(delivery, "api", side_effect=self.api), \
+                patch.object(delivery, "output") as output:
+            self.assertEqual(delivery.main(), 0)
+        output.assert_called_once_with({
+            "checked_source": CURRENT, "current_source": CURRENT, "source_state": "current",
+        })
+
+    def test_metadata_errors_never_emit_an_obsolete_refusal(self) -> None:
+        for invalid in ("unavailable", "invalid-revision"):
+            def api(repo: str, path: str) -> dict | list:
+                if path == "branches/main":
+                    if invalid == "unavailable":
+                        raise ValueError("GitHub metadata unavailable")
+                    return {"commit": {"sha": "not-a-revision"}}
+                return self.api(repo, path)
+
+            with self.subTest(invalid=invalid), \
+                    patch.dict(os.environ, {"GITHUB_REPOSITORY": REPO, "GITHUB_OUTPUT": "synthetic"}), \
+                    patch("sys.argv", ["merged-pr-delivery.py", "current", "--source", MERGE]), \
+                    patch.object(delivery, "api", side_effect=api), \
+                    patch.object(delivery, "output") as output, \
+                    self.assertLogs(delivery.LOG, level="ERROR"):
+                self.assertEqual(delivery.main(), 1)
+                output.assert_not_called()
+
     def test_workflow_preserves_validation_only_dispatch_and_pins_delivery(self) -> None:
         template = ROOT / "workflow-templates" / "swa-deploy.yml"
         paths = [template] if template.is_file() else [
